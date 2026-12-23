@@ -34,6 +34,10 @@ if (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROT
     $_SERVER['SERVER_PORT'] = '443';
 }
 
+// Normalize SCRIPT_NAME / PHP_SELF so Symfony does not strip '/api' as a base URL prefix
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+
 try {
     // Register the Composer autoloader...
     require __DIR__ . '/../vendor/autoload.php';
