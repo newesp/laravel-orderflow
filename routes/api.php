@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Api\AdminDashboardApiController;
 use App\Http\Controllers\Api\AdminProductApiController;
 use App\Http\Controllers\Api\AdminCustomerApiController;
 use App\Http\Controllers\Api\AdminOrderApiController;
@@ -17,6 +18,9 @@ Route::prefix('admin')->middleware(['web'])->group(function () {
 
     // Protected API Endpoints
     Route::middleware('auth:admin')->group(function () {
+        // Dashboard
+        Route::get('/dashboard', [AdminDashboardApiController::class, 'index']);
+
         // Products
         Route::get('/products', [AdminProductApiController::class, 'index']);
         Route::post('/products', [AdminProductApiController::class, 'store']);

@@ -157,32 +157,32 @@
                     @forelse ($metrics['recent_orders'] as $order)
                         <tr class="hover:bg-slate-50 transition">
                             <td class="px-6 py-4 font-mono text-xs text-slate-600 font-semibold">
-                                #{{ substr($order->id, 0, 8) }}
+                                #{{ substr($order['id'], 0, 8) }}
                             </td>
                             <td class="px-6 py-4 text-slate-800 font-medium">
-                                {{ $order->profile->display_name ?? 'Customer ' . substr($order->user_id, 0, 6) }}
+                                {{ $order['customer_name'] }}
                             </td>
                             <td class="px-6 py-4">
-                                @if ($order->status === 'pending')
+                                @if ($order['status'] === 'pending')
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Pending</span>
-                                @elseif ($order->status === 'processing')
+                                @elseif ($order['status'] === 'processing')
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">Processing</span>
-                                @elseif ($order->status === 'received')
+                                @elseif ($order['status'] === 'received')
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-100 text-teal-800">Received</span>
-                                @elseif ($order->status === 'completed')
+                                @elseif ($order['status'] === 'completed')
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Completed</span>
-                                @elseif ($order->status === 'cancelled')
+                                @elseif ($order['status'] === 'cancelled')
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800">Cancelled</span>
                                 @endif
                             </td>
                             <td class="px-6 py-4 text-right font-bold text-slate-900">
-                                {{ $order->formatted_total }}
+                                {{ $order['formatted_total'] }}
                             </td>
                             <td class="px-6 py-4 text-xs text-slate-500">
-                                {{ $order->created_at->format('Y-m-d H:i') }}
+                                {{ $order['created_at_display'] }}
                             </td>
                             <td class="px-6 py-4 text-right">
-                                <a href="{{ route('admin.orders.show', $order) }}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-900">
+                                <a href="{{ route('admin.orders.show', $order['id']) }}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-900">
                                     Details
                                 </a>
                             </td>

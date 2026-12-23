@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Auth\AdminSessionUserProvider;
 use App\Events\OrderStatusChanged;
 use App\Listeners\LogOrderStatusChanged;
+use App\Models\Product;
+use App\Services\DashboardCacheInvalidator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\URL;
@@ -38,5 +40,13 @@ class AppServiceProvider extends ServiceProvider
             OrderStatusChanged::class,
             LogOrderStatusChanged::class
         );
+
+        Product::saved(static function (): void {
+            app(DashboardCacheInvalidator::class)->evictAfterCommit();
+        });
+
+        Product::deleted(static function (): void {
+            app(DashboardCacheInvalidator::class)->evictAfterCommit();
+        });
     }
 }

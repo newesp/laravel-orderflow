@@ -215,8 +215,15 @@ APP_ENV=production
 APP_KEY=base64:...
 APP_DEBUG=false
 SESSION_DRIVER=cookie
-CACHE_STORE=array
+REDIS_CLIENT=predis
 LOG_CHANNEL=stderr
+
+# Optional Redis (Upstash / Redis Cloud TLS)
+REDIS_ENABLED=true
+REDIS_URL=rediss://default:YOUR_PASSWORD@your-instance.upstash.io:6379
+DASHBOARD_CACHE_TTL_SECONDS=60
+LOGIN_RATE_LIMIT_MAX_ATTEMPTS=5
+LOGIN_RATE_LIMIT_DECAY_SECONDS=60
 
 DB_CONNECTION=pgsql
 DB_HOST=aws-0-ap-northeast-1.pooler.supabase.com
@@ -271,6 +278,7 @@ All administrative API endpoints are prefixed with `/api/admin` and protected by
 | `POST` | `/api/admin/login` | Authenticate via demo credentials or Supabase `access_token` |
 | `POST` | `/api/admin/logout` | Invalidate admin session |
 | `GET` | `/api/admin/me` | Current authenticated admin profile |
+| `GET` | `/api/admin/dashboard` | Aggregated executive metrics (Redis Cache-Aside + Fail-Open) |
 | `GET` | `/api/admin/products` | Paginated product list with search/filters |
 | `POST` | `/api/admin/products` | Create a new catalog product |
 | `GET` | `/api/admin/products/{id}` | Get product details |

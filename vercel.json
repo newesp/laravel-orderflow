@@ -24,8 +24,8 @@
   "env": {
     "APP_ENV": "production",
     "APP_DEBUG": "false",
-    "CACHE_STORE": "array",
     "SESSION_DRIVER": "cookie",
+    "REDIS_CLIENT": "predis",
     "LOG_CHANNEL": "stderr"
   }
 }

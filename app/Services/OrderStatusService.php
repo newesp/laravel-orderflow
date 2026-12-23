@@ -8,6 +8,10 @@ use App\Models\Order;
 
 class OrderStatusService
 {
+    public function __construct(
+        protected DashboardCacheInvalidator $dashboardCacheInvalidator
+    ) {}
+
     /**
      * Define allowed directional status transitions.
      */
@@ -58,6 +62,8 @@ class OrderStatusService
             $lockedOrder->update([
                 'status' => $newStatus,
             ]);
+
+            $this->dashboardCacheInvalidator->evictAfterCommit();
 
             // Dispatch domain event for logging and webhooks after commit
             \Illuminate\Support\Facades\DB::afterCommit(function () use ($lockedOrder, $currentStatus, $newStatus) {

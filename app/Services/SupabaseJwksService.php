@@ -34,17 +34,35 @@ class SupabaseJwksService
     public function fetchJwks(): array
     {
         $cacheKey = 'supabase_jwks_keyset';
+        $storeName = (bool) config('admin.redis.enabled', false)
+            ? (string) config('admin.redis.cache_store', 'redis')
+            : (string) config('cache.default', 'array');
 
-        return Cache::remember($cacheKey, 3600, function () {
-            $jwksUrl = $this->getJwksUrl();
-            $response = Http::timeout(5)->get($jwksUrl);
-
-            if (!$response->successful()) {
-                throw new RuntimeException("Failed to fetch Supabase JWKS from {$jwksUrl}: HTTP {$response->status()}");
+        try {
+            $cached = Cache::store($storeName)->get($cacheKey);
+            if (is_array($cached)) {
+                return $cached;
             }
+        } catch (Throwable $e) {
+            Log::warning('Failed to read Supabase JWKS from cache; fetching directly: ' . $e->getMessage());
+        }
 
-            return $response->json();
-        });
+        $jwksUrl = $this->getJwksUrl();
+        $response = Http::timeout(5)->get($jwksUrl);
+
+        if (!$response->successful()) {
+            throw new RuntimeException("Failed to fetch Supabase JWKS from {$jwksUrl}: HTTP {$response->status()}");
+        }
+
+        $jwks = $response->json();
+
+        try {
+            Cache::store($storeName)->put($cacheKey, $jwks, 3600);
+        } catch (Throwable $e) {
+            Log::warning('Failed to cache Supabase JWKS: ' . $e->getMessage());
+        }
+
+        return $jwks;
     }
 
     /**

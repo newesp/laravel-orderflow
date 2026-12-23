@@ -5,11 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Exceptions\ForbiddenAdminException;
 use App\Http\Controllers\Controller;
 use App\Services\AdminAuthService;
+use App\Services\LoginRateLimiter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -18,7 +18,8 @@ use Throwable;
 class AuthController extends Controller
 {
     public function __construct(
-        protected AdminAuthService $adminAuthService
+        protected AdminAuthService $adminAuthService,
+        protected LoginRateLimiter $loginRateLimiter
     ) {}
 
     protected function throttleKey(Request $request): string
@@ -29,12 +30,16 @@ class AuthController extends Controller
 
     protected function ensureIsNotRateLimited(Request $request): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey($request), 5)) {
+        $key = $this->throttleKey($request);
+
+        if (! $this->loginRateLimiter->tooManyAttempts($key)) {
             return;
         }
 
+        $headers = $this->loginRateLimiter->headersFor($key, true);
+
         if ($request->wantsJson()) {
-            abort(429, 'Too many login attempts. Please try again later.');
+            abort(429, 'Too many login attempts. Please try again later.', $headers);
         }
 
         throw ValidationException::withMessages([
@@ -66,7 +71,7 @@ class AuthController extends Controller
         $user = $this->adminAuthService->attemptDemoLogin($credentials['email'], $credentials['password']);
 
         if ($user) {
-            RateLimiter::clear($this->throttleKey($request));
+            $this->loginRateLimiter->clear($this->throttleKey($request));
             $this->adminAuthService->loginSession($request, $user);
             Auth::guard('admin')->login($user);
 
@@ -74,7 +79,7 @@ class AuthController extends Controller
                 ->with('success', 'Welcome back, ' . $user->name . '!');
         }
 
-        RateLimiter::hit($this->throttleKey($request), 60);
+        $this->loginRateLimiter->hit($this->throttleKey($request));
 
         return back()->withErrors([
             'email' => 'Invalid credentials or demo access is disabled.',
@@ -91,10 +96,12 @@ class AuthController extends Controller
 
         $token = $request->input('access_token');
 
+        $key = $this->throttleKey($request);
+
         try {
             $user = $this->adminAuthService->attemptSupabaseTokenLogin($token);
             
-            RateLimiter::clear($this->throttleKey($request));
+            $this->loginRateLimiter->clear($key);
             $this->adminAuthService->loginSession($request, $user, $token);
             Auth::guard('admin')->login($user);
 
@@ -103,27 +110,27 @@ class AuthController extends Controller
                     'success' => true,
                     'message' => 'Authenticated successfully as Administrator',
                     'data' => $user->toArray(),
-                ]);
+                ], 200, $this->loginRateLimiter->headersFor($key));
             }
 
             return redirect()->intended(route('admin.dashboard'))
                 ->with('success', 'Welcome back, ' . $user->name . '!');
         } catch (ForbiddenAdminException $e) {
-            RateLimiter::hit($this->throttleKey($request), 60);
+            $this->loginRateLimiter->hit($key);
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'message' => $e->getMessage(),
-                ], 403);
+                ], 403, $this->loginRateLimiter->headersFor($key));
             }
             return back()->withErrors(['email' => $e->getMessage()]);
         } catch (Throwable $e) {
-            RateLimiter::hit($this->throttleKey($request), 60);
+            $this->loginRateLimiter->hit($key);
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Supabase authentication failed: ' . $e->getMessage(),
-                ], 401);
+                ], 401, $this->loginRateLimiter->headersFor($key));
             }
             return back()->withErrors(['email' => 'Invalid Supabase authentication token.']);
         }
@@ -153,10 +160,11 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        $key = $this->throttleKey($request);
         $user = $this->adminAuthService->attemptDemoLogin($credentials['email'], $credentials['password']);
 
         if ($user) {
-            RateLimiter::clear($this->throttleKey($request));
+            $this->loginRateLimiter->clear($key);
             $this->adminAuthService->loginSession($request, $user);
             Auth::guard('admin')->login($user);
 
@@ -164,15 +172,15 @@ class AuthController extends Controller
                 'success' => true,
                 'message' => 'Login successful',
                 'data' => $user->toArray(),
-            ]);
+            ], 200, $this->loginRateLimiter->headersFor($key));
         }
 
-        RateLimiter::hit($this->throttleKey($request), 60);
+        $this->loginRateLimiter->hit($key);
 
         return response()->json([
             'success' => false,
             'message' => 'Invalid administrative credentials or demo access is disabled.',
-        ], 401);
+        ], 401, $this->loginRateLimiter->headersFor($key));
     }
 
     public function apiLogout(Request $request): JsonResponse
